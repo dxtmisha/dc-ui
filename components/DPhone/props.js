@@ -43,6 +43,12 @@ export const props = {
   fieldAttrs: undefined,
   iconArrowFlag: undefined,
 
+  // Country
+  country: {
+    type: String,
+    default: defaultProps('country')
+  },
+
   // Mask
   filling: {
     type: Boolean,

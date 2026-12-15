@@ -1,6 +1,6 @@
 import GeoPhone from '../../classes/GeoPhone'
 import attrMask from '../DMask/attrMask'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 export default function useMask (
   props,
@@ -10,7 +10,11 @@ export default function useMask (
 ) {
   const bindMask = attrMask({ props })
 
-  const country = GeoPhone.getInfo()
+  const getCountry = (value = props.country) => GeoPhone.getInfo(
+    typeof value === 'string' ? value.toUpperCase() : value
+  ) || GeoPhone.getInfo()
+
+  const country = getCountry()
   const mask = ref(country.phoneMaskFull)
   const code = ref(country.value)
   const flag = ref(country.icon)
@@ -43,6 +47,20 @@ export default function useMask (
       return undefined
     }
   }
+
+  watch(
+    [() => props.country, propValue],
+    ([country, value], [prevCountry]) => {
+      // An empty field shows the country from the property: when the property changes
+      // or, if it is set, when the field is cleared
+      if (
+        !value &&
+        (country !== prevCountry || country)
+      ) {
+        setCountry(getCountry(country).value)
+      }
+    }
+  )
 
   return {
     bindMask,
@@ -97,7 +115,12 @@ export default function useMask (
     onInputMask: event => {
       const info = GeoPhone.getMaskByValue(event.value)
 
-      if (info?.code) {
+      const isOtherCountry = info?.code && info.code !== code.value
+      const isPhoneCode = event.value.replace(/[^0-9]/ig, '') === GeoPhone.getInfo(code.value)?.phoneCode?.toString().replace(/[^0-9]/ig, '')
+
+      // Only the phone code of the current country is entered and it is shared
+      // with another country (for example, +7 for KZ and RU): keep the selected country
+      if (info?.code && !(isOtherCountry && isPhoneCode)) {
         setCountry(info.code, info.masksFull)
       }
 
